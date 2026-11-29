@@ -3,6 +3,7 @@
 import { api } from '@/lib/api-client'
 import { FirebasePlayer } from '@/types/player'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import React from 'react'
 import PlayersList from './PlayersList'
 
@@ -12,6 +13,7 @@ type Props = {
 
 const PlayersManager = ({ initialPlayers }: Props) => {
   const queryClient = useQueryClient()
+  const router = useRouter()
   const { status, data, error } = useQuery<{ data: any }>({
     queryKey: ['players'],
     queryFn: () => api.get('/players/get-all'),
@@ -19,18 +21,15 @@ const PlayersManager = ({ initialPlayers }: Props) => {
   })
 
   const revalidateQuery = () => {
-    queryClient.invalidateQueries({
-      queryKey: ['players'],
-    })
+    void queryClient.invalidateQueries({ queryKey: ['players'] })
+    void queryClient.invalidateQueries({ queryKey: ['playersInfo'] })
+    router.refresh()
   }
 
-  const renderPlayersList = (playersList: FirebasePlayer[] | [] = []) => {
-    if (status !== 'success' || playersList.length === 0) return
+  if (status === 'error') return <span>Errore: {error.message}</span>
+  if (status !== 'success') return null
 
-    return <PlayersList list={playersList} onAddNewPlayer={revalidateQuery} />
-  }
-
-  return <>{renderPlayersList(data?.data)}</>
+  return <PlayersList list={data?.data ?? []} onPlayersChanged={revalidateQuery} />
 }
 
 export default PlayersManager

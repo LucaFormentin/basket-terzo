@@ -1,5 +1,6 @@
 import { FineC } from '@/lib/classes/Fine'
 import { PlayerC } from '@/lib/classes/Player'
+import { toPlayerInfoList } from '@/lib/players/to-player-info'
 import { type FirebaseFine } from '@/types/fine'
 import type { PlayerInfo } from '@/types/player'
 
@@ -21,19 +22,5 @@ export const getPlayersInfo = async (): Promise<PlayerInfo[] | null> => {
 
   if (!players || players.length === 0) return null
 
-  const playersData: PlayerInfo[] = players.map((player) => {   
-    let finesCounter = player.finesList?.length || 0
-    let stillToPay = player.finesList?.filter((fine) => !fine.paid).length || 0
-
-    return {
-      firebaseKey: player.key,
-      firstName: player.firstName,
-      lastName: player.lastName,
-      number: player.number,
-      totalFines: finesCounter,
-      stillToPay
-    }
-  })
-
-  return playersData
+  return toPlayerInfoList(players)
 }

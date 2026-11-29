@@ -5,6 +5,7 @@ import React from 'react'
 import './fines-manager.css'
 import { api } from '@/lib/api-client'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import NoFinesFound from './NoFinesFound'
 import FinesList from './FinesList'
 
@@ -14,6 +15,7 @@ type Props = {
 
 const FinesManager = ({ initialFines }: Props) => {
   const queryClient = useQueryClient()
+  const router = useRouter()
   const { status, data, error } = useQuery<{ finesList: FirebaseFine[] }>({
     queryKey: ['fines'],
     queryFn: () => api.get('/fines/get-all'),
@@ -21,9 +23,8 @@ const FinesManager = ({ initialFines }: Props) => {
   })
 
   const revalidateQuery = () => {
-    queryClient.invalidateQueries({
-      queryKey: ['fines'],
-    })
+    void queryClient.invalidateQueries({ queryKey: ['fines'] })
+    router.refresh()
   }
 
   const renderStatusFeedback = () => {
