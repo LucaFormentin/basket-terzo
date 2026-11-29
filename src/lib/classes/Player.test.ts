@@ -12,7 +12,7 @@ const firebase = vi.hoisted(() => ({
 vi.mock('firebase/database', () => firebase)
 vi.mock('@/lib/firebase/config', () => ({ database: {} }))
 
-import { PlayerFinesC } from './Player'
+import { PlayerC, PlayerFinesC } from './Player'
 
 const unpaidFine = {
   _id: 'fine-1',
@@ -26,6 +26,37 @@ const unpaidFine = {
 const snapshot = (value: unknown) => ({
   exists: () => value !== null && value !== undefined,
   val: () => value,
+})
+
+describe('PlayerC', () => {
+  beforeEach(() => {
+    process.env.FIREBASE_DB_COLLECTION = 'players'
+    vi.clearAllMocks()
+  })
+
+  it('updates name and number without rewriting the player node', async () => {
+    const players = new PlayerC()
+
+    await players.updatePlayer('player-1', {
+      firstName: 'Davide',
+      lastName: 'Contin',
+      number: 7,
+    })
+
+    expect(firebase.update).toHaveBeenCalledWith(
+      { path: 'players/player-1' },
+      { firstName: 'Davide', lastName: 'Contin', number: 7 }
+    )
+    expect(firebase.set).not.toHaveBeenCalled()
+  })
+
+  it('deletes the player node', async () => {
+    const players = new PlayerC()
+
+    await players.deletePlayer('player-1')
+
+    expect(firebase.remove).toHaveBeenCalledWith({ path: 'players/player-1' })
+  })
 })
 
 describe('PlayerFinesC', () => {

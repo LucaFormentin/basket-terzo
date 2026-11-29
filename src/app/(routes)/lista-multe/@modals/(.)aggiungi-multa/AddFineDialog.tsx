@@ -4,6 +4,7 @@ import { usePlayerCtx } from '@/app/context/PlayerContext'
 import { api } from '@/lib/api-client'
 import { type FirebaseFine } from '@/types/fine'
 import { CloseRounded } from '@mui/icons-material'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Button,
   Dialog,
@@ -17,39 +18,44 @@ import {
 } from '@mui/material'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { type ChangeEvent, useState } from 'react'
+import toast from 'react-hot-toast'
 import './dialog.css'
 
-type Props = {
-  finesList: FirebaseFine[]
-}
-
-const AddFineDialog = ({ finesList }: Props) => {
+const AddFineDialog = () => {
   const { updatePlayerStatus } = usePlayerCtx()
+  const queryClient = useQueryClient()
   const router = useRouter()
   const params = useSearchParams()
   const [radioGroupValue, setRadioGroupValue] = useState<string | null>(null)
+  const { data, status } = useQuery<{ finesList: FirebaseFine[] }>({
+    queryKey: ['fines'],
+    queryFn: () => api.get('/fines/get-all'),
+  })
+  const finesList = data?.finesList ?? []
 
   const closeDialog = () => router.back()
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) =>
     setRadioGroupValue((e.target as HTMLInputElement).value)
 
-  const selectFine = () => {
-    let firebaseKey = params.get('firebaseKey')
+  const selectFine = async () => {
+    const firebaseKey = params.get('firebaseKey')
 
-    if (!firebaseKey) return
+    if (!firebaseKey || !radioGroupValue) return
 
     try {
-      api
-        .get(`/players/${firebaseKey}/add-fine`, {
-          params: { fineId: radioGroupValue },
-        })
-        .then(() => {
-          updatePlayerStatus(firebaseKey, false)
-          closeDialog()
-        })
-    } catch (error) {
-      return
+      await api.get(`/players/${firebaseKey}/add-fine`, {
+        params: { fineId: radioGroupValue },
+      })
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['playerInfo', firebaseKey] }),
+        queryClient.invalidateQueries({ queryKey: ['finesList', firebaseKey] }),
+        queryClient.invalidateQueries({ queryKey: ['playersInfo'] }),
+      ])
+      updatePlayerStatus(firebaseKey, false)
+      closeDialog()
+    } catch {
+      toast.error('Errore durante l’assegnazione della multa')
     }
   }
 
@@ -72,6 +78,9 @@ const AddFineDialog = ({ finesList }: Props) => {
             value={radioGroupValue}
             onChange={handleChange}
           >
+            {status === 'pending' && finesList.length === 0 && (
+              <span>Caricamento...</span>
+            )}
             {finesList.map((fine) => (
               <FormControlLabel
                 key={fine.fineId}

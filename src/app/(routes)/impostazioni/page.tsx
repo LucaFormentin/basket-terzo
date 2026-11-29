@@ -3,7 +3,7 @@ import Container from '@mui/material/Container'
 
 export default async function ImpostazioniPage() {
   return (
-    <Container maxWidth='xl' sx={{ my: 1, height: '100%' }}>
+    <Container maxWidth='xl' sx={{ my: 1 }}>
       <Settings />
     </Container>
   )

@@ -1,24 +1,26 @@
+import { uniquePlayerKey } from '@/lib/players/list-key'
 import { FirebasePlayer } from '@/types/player'
-import { List } from '@mui/material'
-import React from 'react'
 import AddNewPlayer from './AddNewPlayer'
+import PlayerListItem from './PlayerListItem'
 
 type Props = {
   list: FirebasePlayer[]
-  onAddNewPlayer: () => void
+  onPlayersChanged: () => void
 }
 
-const PlayersList = ({ list, ...props }: Props) => {
-  const sortedPlayersByNumber = list.sort((a, b) => a.number - b.number)
+const PlayersList = ({ list, onPlayersChanged }: Props) => {
+  const sortedPlayersByNumber = [...list].sort((a, b) => a.number - b.number)
 
   return (
-    <div className='flex flex-col gap-5 mt-5'>
-      <AddNewPlayer onPlayerCreated={props.onAddNewPlayer} />
-      <List>
-        {sortedPlayersByNumber.map((player) => (
-          <p key={player._id}>{player.lastName}</p>
-        ))}
-      </List>
+    <div className='mt-5 flex flex-col gap-3'>
+      <AddNewPlayer onPlayerCreated={onPlayersChanged} />
+      {sortedPlayersByNumber.map((player, index) => (
+        <PlayerListItem
+          key={uniquePlayerKey(player, index)}
+          player={player}
+          onChanged={onPlayersChanged}
+        />
+      ))}
     </div>
   )
 }

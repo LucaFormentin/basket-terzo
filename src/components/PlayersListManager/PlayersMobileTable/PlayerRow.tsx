@@ -60,21 +60,21 @@ const PlayerRow = (props: Props) => {
     }
   }, [playerStatus])
 
-  if (status === 'pending') return <></>
-
-  if (status === 'error')
+  if (status === 'error' && !data)
     return <span className='text-red-700'>Errore: {error.message}</span>
+
+  const info = data?.data ?? props.playerInfo
 
   return (
     <div className='player-row'>
       <PlayerInfoRow
-        info={data.data}
+        info={info}
         openHistory={openHistory}
         toggleHistoryRow={() => setOpenHistory(!openHistory)}
       />
       <PlayerHistoryRow
         openHistory={openHistory}
-        playerFirebaseKey={data.data.firebaseKey || ''}
+        playerFirebaseKey={info.firebaseKey || ''}
       />
     </div>
   )

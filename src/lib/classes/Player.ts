@@ -45,6 +45,20 @@ export class PlayerC extends FirebaseUtils {
     let p = this.initPlayerData(pData)
     await this.addPlayer(p)
   }
+
+  updatePlayer = async (playerKey: string, data: PlayerBaseInfo) => {
+    const playerRef = ref(this.db, `${this.coll}/${playerKey}`)
+    await update(playerRef, {
+      firstName: data.firstName,
+      lastName: data.lastName,
+      number: data.number,
+    })
+  }
+
+  deletePlayer = async (playerKey: string) => {
+    const playerRef = ref(this.db, `${this.coll}/${playerKey}`)
+    await remove(playerRef)
+  }
 }
 
 export class PlayerFinesC extends PlayerC {

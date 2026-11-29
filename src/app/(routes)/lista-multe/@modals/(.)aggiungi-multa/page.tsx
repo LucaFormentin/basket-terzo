@@ -1,12 +1,9 @@
 import AddFineDialog from './AddFineDialog'
-import { getFines } from '../../actions'
 
-const AggiungiMultaPage = async () => {
-  const finesList = await getFines()
+export const dynamic = 'force-dynamic'
 
-  if (!finesList) return
-
-  return <AddFineDialog finesList={finesList} />
+const AggiungiMultaPage = () => {
+  return <AddFineDialog />
 }
 
 export default AggiungiMultaPage
