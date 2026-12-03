@@ -1,6 +1,7 @@
 import { api } from '@/lib/api-client'
 import { type FirebasePlayer, PlayerBaseInfoSchema } from '@/types/player'
-import { Collapse } from '@mui/material'
+import { DeleteRounded, EditRounded } from '@mui/icons-material'
+import { Collapse, IconButton } from '@mui/material'
 import { useForm } from '@tanstack/react-form'
 import { useState } from 'react'
 import toast from 'react-hot-toast'
@@ -57,48 +58,91 @@ const PlayerListItem = ({ player, onChanged }: Props) => {
     }
   }
 
+  const toggleEditing = () => {
+    setConfirmDelete(false)
+    if (!isEditing) form.reset()
+    setIsEditing((open) => !open)
+  }
+
+  const toggleDelete = () => {
+    setIsEditing(false)
+    setConfirmDelete((open) => !open)
+  }
+
   return (
-    <div className='rounded-3xl border-2 border-blue-800 p-3'>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center'>
-        <div className='flex min-w-0 flex-1 items-center gap-3'>
-          <span className='w-8 text-center text-lg font-semibold'>{player.number}</span>
-          <span className='min-w-0'>
-            <span className='block truncate font-semibold'>{player.lastName}</span>
-            <span className='block truncate text-sm'>{player.firstName}</span>
-          </span>
+    <div>
+      <div className='player-info-row player-manage-row'>
+        <div className='player-number'>
+          <img src='/assets/jersey-circle.png' alt='' />
+          <span>{player.number}</span>
         </div>
-        <div className='flex gap-2'>
-          <button
-            type='button'
-            className='flex-1 rounded-3xl bg-blue-800 px-4 py-2 sm:flex-none'
-            onClick={() => {
-              setConfirmDelete(false)
-              setIsEditing((open) => !open)
-            }}
-          >
-            Modifica
-          </button>
-          <button
-            type='button'
-            className='flex-1 rounded-3xl bg-red-800 px-4 py-2 sm:flex-none'
-            onClick={() => {
-              setIsEditing(false)
-              setConfirmDelete((open) => !open)
-            }}
-          >
-            Elimina
-          </button>
+        <div className='player-name'>
+          <span>{player.lastName}</span>
+          <span>{player.firstName}</span>
         </div>
+        <IconButton
+          size='small'
+          aria-label={`Modifica ${player.firstName} ${player.lastName}`}
+          aria-expanded={isEditing}
+          className={isEditing ? 'bg-blue-800' : undefined}
+          onClick={toggleEditing}
+        >
+          <EditRounded />
+        </IconButton>
+        <IconButton
+          size='small'
+          color='error'
+          aria-label={`Elimina ${player.firstName} ${player.lastName}`}
+          aria-expanded={confirmDelete}
+          className={confirmDelete ? 'bg-red-900' : undefined}
+          onClick={toggleDelete}
+        >
+          <DeleteRounded />
+        </IconButton>
       </div>
       <Collapse in={isEditing} timeout='auto' unmountOnExit>
         <form
-          className='mt-3 flex flex-col gap-2'
+          className='player-editor mt-1'
           onSubmit={(event) => {
             event.preventDefault()
             event.stopPropagation()
             void form.handleSubmit()
           }}
         >
+          <div className='flex items-center gap-2'>
+            <form.Field
+              name='number'
+              children={(field) => (
+                <input
+                  className='number-field'
+                  inputMode='numeric'
+                  placeholder='N°'
+                  aria-label='Numero'
+                  name={field.name}
+                  value={Number.isFinite(field.state.value) ? field.state.value : ''}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, '')
+                    field.handleChange(digits === '' ? 0 : Number.parseInt(digits, 10))
+                  }}
+                  required
+                />
+              )}
+            />
+            <form.Field
+              name='lastName'
+              children={(field) => (
+                <input
+                  type='text'
+                  placeholder='Cognome'
+                  aria-label='Cognome'
+                  name={field.name}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  required
+                />
+              )}
+            />
+          </div>
           <form.Field
             name='firstName'
             children={(field) => (
@@ -113,57 +157,34 @@ const PlayerListItem = ({ player, onChanged }: Props) => {
               />
             )}
           />
-          <form.Field
-            name='lastName'
-            children={(field) => (
-              <input
-                type='text'
-                placeholder='Cognome'
-                aria-label='Cognome'
-                name={field.name}
-                value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
-                required
-              />
-            )}
-          />
-          <form.Field
-            name='number'
-            children={(field) => (
-              <input
-                type='number'
-                placeholder='Numero'
-                aria-label='Numero'
-                name={field.name}
-                value={field.state.value}
-                onChange={(event) => field.handleChange(parseInt(event.target.value, 10))}
-                required
-              />
-            )}
-          />
           <form.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting]}
             children={([canSubmit, isSubmitting]) => (
-              <button type='submit' className='bg-blue-800 rounded-3xl p-2' disabled={!canSubmit}>
-                {isSubmitting ? '...' : 'Salva'}
-              </button>
+              <div className='editor-actions'>
+                <button type='button' className='editor-btn' onClick={() => setIsEditing(false)}>
+                  Annulla
+                </button>
+                <button type='submit' className='editor-btn editor-btn-primary' disabled={!canSubmit}>
+                  {isSubmitting ? '...' : 'Salva'}
+                </button>
+              </div>
             )}
           />
         </form>
       </Collapse>
       <Collapse in={confirmDelete} timeout='auto' unmountOnExit>
-        <div className='mt-3 flex flex-col gap-2'>
+        <div className='player-editor mt-1'>
           <p className='text-sm'>
             {`Eliminare ${player.firstName} ${player.lastName}?${
               hasFines ? ' Verranno eliminate anche le sue multe.' : ''
             }`}
           </p>
-          <div className='flex gap-2'>
-            <button type='button' className='rounded-3xl bg-red-700 px-4 py-2' onClick={() => void deletePlayer()}>
-              Elimina
-            </button>
-            <button type='button' className='rounded-3xl bg-blue-800 px-4 py-2' onClick={() => setConfirmDelete(false)}>
+          <div className='editor-actions'>
+            <button type='button' className='editor-btn' onClick={() => setConfirmDelete(false)}>
               Annulla
+            </button>
+            <button type='button' className='editor-btn editor-btn-danger' onClick={() => void deletePlayer()}>
+              Elimina
             </button>
           </div>
         </div>

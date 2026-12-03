@@ -1,7 +1,9 @@
 import { api } from '@/lib/api-client'
+import { FineBaseSchema } from '@/types/fine'
+import { AddRounded } from '@mui/icons-material'
 import { Collapse } from '@mui/material'
 import { useForm } from '@tanstack/react-form'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 
 type Props = {
@@ -18,73 +20,94 @@ const AddNewFine = (props: Props) => {
     },
     onSubmit: async (formData) => {
       try {
-        await api.post('/fines/create', formData.value)
+        const parsedData = FineBaseSchema.safeParse({
+          name: formData.value.name.trim(),
+          penitence: formData.value.penitence.trim(),
+        })
+
+        if (!parsedData.success || !parsedData.data.name || !parsedData.data.penitence) {
+          throw new Error('Invalid form data')
+        }
+
+        await api.post('/fines/create', parsedData.data)
 
         toast.success('Multa creata!')
         setIsFormOpen(false)
         form.reset()
         props.onFineCreated()
-      } catch (error) {
+      } catch {
         toast.error('Errore nella creazione della multa')
       }
     },
   })
 
   return (
-    <div className='flex flex-col gap-2 items-center justify-center'>
+    <div>
       <button
-        className='bg-blue-800 rounded-3xl p-4'
-        onClick={() => setIsFormOpen(!isFormOpen)}
+        type='button'
+        className='player-info-row player-manage-row w-full bg-transparent text-left'
+        aria-expanded={isFormOpen}
+        onClick={() => setIsFormOpen((open) => !open)}
       >
-        Aggiungi multa
+        <span className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 bg-blue-950'>
+          <AddRounded />
+        </span>
+        <span className='player-name'>
+          <span>Nuova multa</span>
+          <span>Nome e penitenza</span>
+        </span>
       </button>
-
       <Collapse in={isFormOpen} timeout='auto' unmountOnExit>
-        <div className='panel-container'>
-          <span>Inserisci i dati della multa</span>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              e.stopPropagation()
-              void form.handleSubmit()
-            }}
-          >
-            <form.Field
-              name='name'
-              children={(field) => (
-                <input
-                  type='text'
-                  placeholder='Nome multa'
-                  name={field.name}
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  required
-                />
-              )}
-            />
-            <form.Field
-              name='penitence'
-              children={(field) => (
-                <input
-                  type='text'
-                  placeholder='Penitenza'
-                  name={field.name}
-                  value={field.state.value}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  required
-                />
-              )}
-            />
-            <form.Subscribe
-              selector={(state) => [state.canSubmit, state.isSubmitting]}
-              children={([canSubmit, isSubmitting]) => (
-                <button id='submit-btn' type='submit' disabled={!canSubmit}>
+        <form
+          className='player-editor mt-1'
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            void form.handleSubmit()
+          }}
+        >
+          <form.Field
+            name='name'
+            children={(field) => (
+              <input
+                type='text'
+                placeholder='Nome multa'
+                aria-label='Nome multa'
+                name={field.name}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+              />
+            )}
+          />
+          <form.Field
+            name='penitence'
+            children={(field) => (
+              <input
+                type='text'
+                placeholder='Penitenza'
+                aria-label='Penitenza'
+                name={field.name}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+              />
+            )}
+          />
+          <form.Subscribe
+            selector={(state) => [state.canSubmit, state.isSubmitting]}
+            children={([canSubmit, isSubmitting]) => (
+              <div className='editor-actions'>
+                <button type='button' className='editor-btn' onClick={() => setIsFormOpen(false)}>
+                  Annulla
+                </button>
+                <button type='submit' className='editor-btn editor-btn-primary' disabled={!canSubmit}>
                   {isSubmitting ? '...' : 'Crea'}
                 </button>
-              )}
-            />
-          </form>
-        </div>
+              </div>
+            )}
+          />
+        </form>
       </Collapse>
     </div>
   )

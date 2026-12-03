@@ -1,10 +1,13 @@
 import { z } from "zod"
 
-const FirebaseFineSchema = z.object({
-  key: z.string().optional(),
-  fineId: z.string(),
+export const FineBaseSchema = z.object({
   name: z.string(),
   penitence: z.string(),
+})
+
+const FirebaseFineSchema = FineBaseSchema.extend({
+  key: z.string().optional(),
+  fineId: z.string(),
 })
 
 export const FirebaseFineListSchema = z.array(FirebaseFineSchema)

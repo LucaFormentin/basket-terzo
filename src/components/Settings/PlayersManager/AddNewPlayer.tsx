@@ -1,5 +1,6 @@
 import { api } from '@/lib/api-client'
 import { PlayerBaseInfoSchema } from '@/types/player'
+import { PersonAddAlt1Rounded } from '@mui/icons-material'
 import { Collapse } from '@mui/material'
 import { useForm } from '@tanstack/react-form'
 import { useState } from 'react'
@@ -22,7 +23,7 @@ const AddNewPlayer = (props: Props) => {
       try {
         const parsedData = PlayerBaseInfoSchema.safeParse(formData.value)
 
-        if (!parsedData.success) throw new Error('Invalid form data')
+        if (!parsedData.success || parsedData.data.number <= 0) throw new Error('Invalid form data')
 
         await api.post('/players/create-new', parsedData.data)
 
@@ -30,63 +31,81 @@ const AddNewPlayer = (props: Props) => {
         setIsFormOpen(false)
         playerCreactionForm.reset()
         props.onPlayerCreated()
-      } catch (error) {
+      } catch {
         toast.error('Errore nella creazione del giocatore')
       }
     },
   })
 
   return (
-    <div className='flex flex-col gap-2 items-center justify-center'>
+    <div>
       <button
-        className='bg-blue-800 rounded-3xl p-2'
-        onClick={() => setIsFormOpen(!isFormOpen)}
+        type='button'
+        className='player-info-row player-manage-row w-full bg-transparent text-left'
+        aria-expanded={isFormOpen}
+        onClick={() => setIsFormOpen((open) => !open)}
       >
-        Crea giocatore
+        <span className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 bg-blue-950'>
+          <PersonAddAlt1Rounded />
+        </span>
+        <span className='player-name'>
+          <span>Nuovo giocatore</span>
+          <span>Nome, cognome e numero</span>
+        </span>
       </button>
       <Collapse in={isFormOpen} timeout='auto' unmountOnExit>
         <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
+          className='player-editor mt-1'
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
             void playerCreactionForm.handleSubmit()
           }}
         >
+          <div className='flex items-center gap-2'>
+            <playerCreactionForm.Field
+              name='number'
+              children={(field) => (
+                <input
+                  className='number-field'
+                  inputMode='numeric'
+                  placeholder='N°'
+                  aria-label='Numero'
+                  name={field.name}
+                  value={field.state.value === 0 ? '' : field.state.value}
+                  onChange={(event) => {
+                    const digits = event.target.value.replace(/\D/g, '')
+                    field.handleChange(digits === '' ? 0 : Number.parseInt(digits, 10))
+                  }}
+                  required
+                />
+              )}
+            />
+            <playerCreactionForm.Field
+              name='lastName'
+              children={(field) => (
+                <input
+                  type='text'
+                  placeholder='Cognome'
+                  aria-label='Cognome'
+                  name={field.name}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  required
+                />
+              )}
+            />
+          </div>
           <playerCreactionForm.Field
             name='firstName'
             children={(field) => (
               <input
                 type='text'
                 placeholder='Nome'
+                aria-label='Nome'
                 name={field.name}
                 value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                required
-              />
-            )}
-          />
-          <playerCreactionForm.Field
-            name='lastName'
-            children={(field) => (
-              <input
-                type='text'
-                placeholder='Cognome'
-                name={field.name}
-                value={field.state.value}
-                onChange={(e) => field.handleChange(e.target.value)}
-                required
-              />
-            )}
-          />
-          <playerCreactionForm.Field
-            name='number'
-            children={(field) => (
-              <input
-                type='number'
-                placeholder='Numero'
-                name={field.name}
-                value={field.state.value}
-                onChange={(e) => field.handleChange(parseInt(e.target.value))}
+                onChange={(event) => field.handleChange(event.target.value)}
                 required
               />
             )}
@@ -94,9 +113,14 @@ const AddNewPlayer = (props: Props) => {
           <playerCreactionForm.Subscribe
             selector={(state) => [state.canSubmit, state.isSubmitting]}
             children={([canSubmit, isSubmitting]) => (
-              <button id='submit-btn' type='submit' disabled={!canSubmit}>
-                {isSubmitting ? '...' : 'Crea'}
-              </button>
+              <div className='editor-actions'>
+                <button type='button' className='editor-btn' onClick={() => setIsFormOpen(false)}>
+                  Annulla
+                </button>
+                <button type='submit' className='editor-btn editor-btn-primary' disabled={!canSubmit}>
+                  {isSubmitting ? '...' : 'Crea'}
+                </button>
+              </div>
             )}
           />
         </form>

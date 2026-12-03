@@ -1,4 +1,4 @@
-import { DatabaseReference, ref, remove } from 'firebase/database'
+import { DatabaseReference, ref, remove, update } from 'firebase/database'
 import { type FirebaseFine, FirebaseFineListSchema } from '@/types/fine'
 import { FirebaseUtils } from '../firebase/FirebaseUtils'
 
@@ -28,17 +28,35 @@ export class FineC extends FirebaseUtils {
     await this.pushData(this.dbRef, data)
   }
 
-  deleteFine = async (fineId: string) => {
-    let fineSpanshots = await this.getSnapshot(this.dbRef)
-
-    let fineKey = Object.keys(fineSpanshots).find((key) => {
-      let currentFine: FirebaseFine = fineSpanshots[key]
-      return currentFine.fineId === fineId
-    })
+  updateFine = async (fineId: string, data: { name: string; penitence: string }) => {
+    const fineKey = await this.findFineKey(fineId)
 
     if (!fineKey) throw new Error('Multa non trovata!')
 
-    let fineRef = ref(this.db, `${this.dbRef}/${fineKey}`)
+    const fineRef = ref(this.db, `${this.coll}/${fineKey}`)
+    await update(fineRef, {
+      name: data.name,
+      penitence: data.penitence,
+    })
+  }
+
+  private findFineKey = async (fineId: string) => {
+    const fineSnapshots = await this.getSnapshot(this.dbRef)
+
+    if (!fineSnapshots || Array.isArray(fineSnapshots)) return undefined
+
+    return Object.keys(fineSnapshots).find((key) => {
+      const currentFine: FirebaseFine = fineSnapshots[key]
+      return currentFine.fineId === fineId
+    })
+  }
+
+  deleteFine = async (fineId: string) => {
+    const fineKey = await this.findFineKey(fineId)
+
+    if (!fineKey) throw new Error('Multa non trovata!')
+
+    const fineRef = ref(this.db, `${this.coll}/${fineKey}`)
     await remove(fineRef)
   }
 }
