@@ -1,0 +1,53 @@
+@reference 'tailwindcss';
+
+.players-manager {
+  @apply mt-4 flex flex-col gap-2;
+}
+
+.players-manager form {
+  @apply w-full items-stretch gap-2;
+}
+
+.players-manager input {
+  @apply w-full rounded-md border border-blue-800 bg-zinc-950 px-3 py-2 text-base text-white outline-none placeholder:text-white/40;
+}
+
+.players-manager input:focus {
+  @apply border-blue-500;
+}
+
+.players-manager .number-field {
+  @apply w-16 shrink-0 px-1 text-center;
+}
+
+.player-editor {
+  @apply flex flex-col gap-2 rounded-md border border-blue-950 bg-gray-900 p-3;
+}
+
+.editor-actions {
+  @apply flex justify-end gap-2;
+}
+
+.editor-btn {
+  @apply rounded-3xl border border-blue-950 px-4 py-2 text-sm text-white;
+}
+
+.editor-btn-primary {
+  @apply border-transparent bg-blue-800 disabled:bg-blue-800/30;
+}
+
+.editor-btn-danger {
+  @apply border-transparent bg-red-800;
+}
+
+.player-manage-row {
+  @apply items-center justify-start;
+}
+
+.player-manage-row .player-name {
+  @apply min-w-0 flex-1;
+}
+
+.player-manage-row .player-name > span {
+  @apply truncate;
+}

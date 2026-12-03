@@ -1,74 +1,163 @@
 import { api } from '@/lib/api-client'
-import { type FirebaseFine } from '@/types/fine'
-import { useMotionValue, useTransform } from 'framer-motion'
-import React, { useEffect, useState } from 'react'
+import { FineBaseSchema, type FirebaseFine } from '@/types/fine'
+import { DeleteRounded, EditRounded, GavelRounded } from '@mui/icons-material'
+import { Collapse, IconButton } from '@mui/material'
+import { useForm } from '@tanstack/react-form'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
-import * as motion from 'framer-motion/client'
-import { cn } from '@/lib/utils/helpers'
-import { DeleteRounded } from '@mui/icons-material'
 
 type Props = {
   fine: FirebaseFine
-  onDelete: () => void
+  onChanged: () => void
 }
 
-const MAX_DELETE_DRAG = 70
+const FineListItem = ({ fine, onChanged }: Props) => {
+  const [isEditing, setIsEditing] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
-const FineListItem = ({ fine, onDelete }: Props) => {
-  const [dragDistance, setDragDistance] = useState(0)
-  const x = useMotionValue(0)
-  const xInput = [-200, -100, 0]
-  const deleteBtnBg = useTransform(x, xInput, ['#ff0000', '#aa1111', '#551111'])
-  const deleteBtnScale = useTransform(x, xInput, [1.5, 1.2, 1.0])
+  const form = useForm({
+    defaultValues: {
+      name: fine.name,
+      penitence: fine.penitence,
+    },
+    onSubmit: async (formData) => {
+      try {
+        const parsedData = FineBaseSchema.safeParse({
+          name: formData.value.name.trim(),
+          penitence: formData.value.penitence.trim(),
+        })
 
-  useEffect(() => {
-    if (dragDistance < -MAX_DELETE_DRAG) {
-      handleDragEnd()
-    }
-  }, [dragDistance])
+        if (!parsedData.success || !parsedData.data.name || !parsedData.data.penitence) {
+          throw new Error('Invalid form data')
+        }
 
-  const handleDragEnd = async () => {
-    try {
-      const res = (await api.get(`/fines/${fine.fineId}/delete`)) as {
-        data: string
+        await api.post(`/fines/${fine.fineId}/update`, parsedData.data)
+        toast.success('Multa aggiornata')
+        setIsEditing(false)
+        onChanged()
+      } catch {
+        toast.error('Errore nella modifica della multa')
       }
-      toast.success(res.data)
+    },
+  })
 
-      onDelete()
-    } catch (error) {
-      toast.error('Impossible eliminare la multa...')
-      return
+  const deleteFine = async () => {
+    try {
+      await api.get(`/fines/${fine.fineId}/delete`)
+      toast.success('Multa eliminata')
+      onChanged()
+    } catch {
+      toast.error('Errore nell’eliminazione della multa')
     }
   }
 
+  const toggleEditing = () => {
+    setConfirmDelete(false)
+    if (!isEditing) form.reset()
+    setIsEditing((open) => !open)
+  }
+
+  const toggleDelete = () => {
+    setIsEditing(false)
+    setConfirmDelete((open) => !open)
+  }
+
   return (
-    <li key={fine.fineId} className='relative'>
-      <motion.div
-        style={{ x: x as any }}
-        drag='x'
-        dragConstraints={{ left: 0, right: 0 }}
-        onDrag={(_, info) => setDragDistance(info.point.x)}
-        onDragEnd={(_, info) => setDragDistance(info.point.x)}
-        className='relative z-20 flex items-center bg-blue-950 border-2 rounded-3xl border-blue-800 px-4 p-1'
-      >
-        <div className='flex w-full'>
+    <div>
+      <div className='player-info-row player-manage-row'>
+        <span className='flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-blue-800 bg-blue-950'>
+          <GavelRounded />
+        </span>
+        <div className='player-name'>
           <span>{fine.name}</span>
-          <span className='ml-auto'>{fine.penitence}</span>
+          <span>{fine.penitence}</span>
         </div>
-      </motion.div>
-      <motion.div
-        className={cn(
-          'absolute z-0 right-1 top-0 bottom-0',
-          ' flex items-center justify-end my-auto px-4',
-          'rounded-3xl w-[99%] h-full'
-        )}
-        style={{ background: deleteBtnBg as any }}
-      >
-        <motion.div style={{ scale: deleteBtnScale as any }}>
+        <IconButton
+          size='small'
+          aria-label={`Modifica ${fine.name}`}
+          aria-expanded={isEditing}
+          className={isEditing ? 'bg-blue-800' : undefined}
+          onClick={toggleEditing}
+        >
+          <EditRounded />
+        </IconButton>
+        <IconButton
+          size='small'
+          color='error'
+          aria-label={`Elimina ${fine.name}`}
+          aria-expanded={confirmDelete}
+          className={confirmDelete ? 'bg-red-900' : undefined}
+          onClick={toggleDelete}
+        >
           <DeleteRounded />
-        </motion.div>
-      </motion.div>
-    </li>
+        </IconButton>
+      </div>
+      <Collapse in={isEditing} timeout='auto' unmountOnExit>
+        <form
+          className='player-editor mt-1'
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            void form.handleSubmit()
+          }}
+        >
+          <form.Field
+            name='name'
+            children={(field) => (
+              <input
+                type='text'
+                placeholder='Nome multa'
+                aria-label='Nome multa'
+                name={field.name}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+              />
+            )}
+          />
+          <form.Field
+            name='penitence'
+            children={(field) => (
+              <input
+                type='text'
+                placeholder='Penitenza'
+                aria-label='Penitenza'
+                name={field.name}
+                value={field.state.value}
+                onChange={(event) => field.handleChange(event.target.value)}
+                required
+              />
+            )}
+          />
+          <form.Subscribe
+            selector={(state) => [state.canSubmit, state.isSubmitting]}
+            children={([canSubmit, isSubmitting]) => (
+              <div className='editor-actions'>
+                <button type='button' className='editor-btn' onClick={() => setIsEditing(false)}>
+                  Annulla
+                </button>
+                <button type='submit' className='editor-btn editor-btn-primary' disabled={!canSubmit}>
+                  {isSubmitting ? '...' : 'Salva'}
+                </button>
+              </div>
+            )}
+          />
+        </form>
+      </Collapse>
+      <Collapse in={confirmDelete} timeout='auto' unmountOnExit>
+        <div className='player-editor mt-1'>
+          <p className='text-sm'>{`Eliminare ${fine.name}?`}</p>
+          <div className='editor-actions'>
+            <button type='button' className='editor-btn' onClick={() => setConfirmDelete(false)}>
+              Annulla
+            </button>
+            <button type='button' className='editor-btn editor-btn-danger' onClick={() => void deleteFine()}>
+              Elimina
+            </button>
+          </div>
+        </div>
+      </Collapse>
+    </div>
   )
 }
 
