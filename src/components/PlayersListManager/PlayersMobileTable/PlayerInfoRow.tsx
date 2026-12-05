@@ -5,7 +5,6 @@ import {
   KeyboardArrowUpRounded,
 } from '@mui/icons-material'
 import { type PlayerInfo } from '@/types/player'
-import { usePlayerCtx } from '@/app/context/PlayerContext'
 import { cn } from '@/lib/utils/helpers'
 import Link from 'next/link'
 import { useUserCtx } from '@/app/context/UserContext'
@@ -17,24 +16,8 @@ type Props = {
 }
 
 const PlayerInfoRow = ({ info, ...props }: Props) => {
-  const { playerStatus } = usePlayerCtx()
   const { role } = useUserCtx()
-
-  const stillToPaySpan = (
-    <span className={cn(info.stillToPay > 0 ? 'bg-red-600' : 'bg-gray-700')}>
-      {!playerStatus.isUpdated ? '...' : info.stillToPay}
-    </span>
-  )
-
-  const paidSpan = (
-    <span
-      className={cn(
-        info.totalFines - info.stillToPay > 0 ? 'bg-green-700' : 'bg-gray-700'
-      )}
-    >
-      {info.totalFines - info.stillToPay}
-    </span>
-  )
+  const paidCount = info.totalFines - info.stillToPay
 
   return (
     <div className='player-info-row'>
@@ -56,8 +39,12 @@ const PlayerInfoRow = ({ info, ...props }: Props) => {
         <span>{info.firstName}</span>
       </div>
       <div className='player-fines'>
-        {stillToPaySpan}
-        {paidSpan}
+        <span className={cn(info.stillToPay > 0 ? 'bg-red-600' : 'bg-gray-700')}>
+          {info.stillToPay}
+        </span>
+        <span className={cn(paidCount > 0 ? 'bg-green-700' : 'bg-gray-700')}>
+          {paidCount}
+        </span>
       </div>
       {role === 'ADMIN' && (
         <IconButton

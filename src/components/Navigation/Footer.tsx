@@ -27,7 +27,8 @@ const Footer = () => {
         aria-current={isCurrentRoute ? 'page' : undefined}
         showLabel
         className={cn(
-          'min-w-0 rounded-3xl transition-colors hover:bg-blue-800/40',
+          'max-w-none flex-1 shrink whitespace-nowrap rounded-3xl px-1 transition-colors hover:bg-blue-800/40',
+          '[&_.MuiBottomNavigationAction-label]:text-[0.7rem] [&_.MuiBottomNavigationAction-label]:leading-tight',
           isCurrentRoute && 'bg-blue-800 text-white'
         )}
       />
@@ -38,8 +39,8 @@ const Footer = () => {
     <BottomNavigation
       component={'footer'}
       className={cn(
-        'app-footer fixed left-3 right-3 z-50 mx-auto h-16 max-w-md',
-        'gap-1 rounded-2xl border border-blue-800/60 bg-blue-950/90 p-2',
+        'app-footer fixed left-3 right-3 z-50 mx-auto min-h-16 max-w-md',
+        'gap-0.5 rounded-2xl border border-blue-800/60 bg-blue-950/90 px-1.5 py-2',
         'shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-md'
       )}
     >

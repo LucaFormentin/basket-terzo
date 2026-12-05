@@ -14,11 +14,11 @@
 
 /** Player Info Row */
 .player-info-row {
-  @apply p-3 border-2 rounded-md border-blue-800 flex items-center justify-center gap-2;
+  @apply flex items-center justify-start gap-2 rounded-2xl border-2 border-blue-800 p-3;
 }
 
 .player-number {
-  @apply w-12 h-12 relative;
+  @apply w-12 h-12 relative shrink-0;
 }
 
 .player-number > img {
@@ -30,7 +30,7 @@
 }
 
 .player-name {
-  @apply flex flex-col;
+  @apply flex min-w-0 flex-1 flex-col;
 }
 
 .player-name > span:nth-child(1) {
@@ -42,16 +42,16 @@
 }
 
 .player-fines {
-  @apply flex gap-2 ml-auto;
+  @apply ml-auto flex shrink-0 gap-2;
 }
 
 .player-fines > span {
-  @apply w-6 h-6 rounded-full flex items-center justify-center;
+  @apply flex h-6 w-6 items-center justify-center rounded-full text-xs;
 }
 
 /** Player History Row */
 .player-history {
-  @apply bg-gray-900 border border-blue-950 rounded-md p-3 flex flex-col gap-3;
+  @apply flex flex-col gap-3 rounded-2xl border border-blue-950 bg-gray-900 p-3;
 }
 
 .player-history > span {

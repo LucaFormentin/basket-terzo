@@ -1,11 +1,15 @@
-import { PlayerC } from "@/lib/classes/Player"
-import { PlayerBaseInfo } from "@/types/player"
+import { PlayerC } from '@/lib/classes/Player'
+import { PlayerBaseInfoSchema } from '@/types/player'
 
 export async function POST(req: Request) {
-  const newPlayerData = (await req.json()) as PlayerBaseInfo
-  const playersC = new PlayerC()
+  const parsed = PlayerBaseInfoSchema.safeParse(await req.json())
 
-  await playersC.createPlayer(newPlayerData)
+  if (!parsed.success) {
+    return Response.json({ message: 'Dati giocatore non validi' }, { status: 400 })
+  }
+
+  const playersC = new PlayerC()
+  await playersC.createPlayer(parsed.data)
 
   return Response.json({ data: 'Nuovo giocatore aggiunto!' })
 }

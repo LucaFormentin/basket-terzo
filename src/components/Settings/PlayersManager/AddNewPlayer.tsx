@@ -1,4 +1,8 @@
 import { api } from '@/lib/api-client'
+import {
+  parsePlayerBaseInfoFromForm,
+  validatePlayerNumberField,
+} from '@/lib/players/parse-player-base-info-form'
 import { PlayerBaseInfoSchema } from '@/types/player'
 import { PersonAddAlt1Rounded } from '@mui/icons-material'
 import { Collapse } from '@mui/material'
@@ -10,6 +14,13 @@ type Props = {
   onPlayerCreated: () => void
 }
 
+const FieldError = ({ message }: { message?: string }) =>
+  message ? (
+    <span className='mt-0.5 block text-xs text-red-400' role='alert'>
+      {message}
+    </span>
+  ) : null
+
 const AddNewPlayer = (props: Props) => {
   const [isFormOpen, setIsFormOpen] = useState(false)
 
@@ -17,14 +28,14 @@ const AddNewPlayer = (props: Props) => {
     defaultValues: {
       firstName: '',
       lastName: '',
-      number: 0,
+      number: '' as '' | number,
     },
     onSubmit: async (formData) => {
+      const parsedData = parsePlayerBaseInfoFromForm(formData.value)
+
+      if (!parsedData.success) return
+
       try {
-        const parsedData = PlayerBaseInfoSchema.safeParse(formData.value)
-
-        if (!parsedData.success || parsedData.data.number <= 0) throw new Error('Invalid form data')
-
         await api.post('/players/create-new', parsedData.data)
 
         toast.success('Giocatore creato!')
@@ -65,49 +76,85 @@ const AddNewPlayer = (props: Props) => {
           <div className='flex items-center gap-2'>
             <playerCreactionForm.Field
               name='number'
+              validators={{
+                onChange: ({ value }) => validatePlayerNumberField(value),
+                onSubmit: ({ value }) => validatePlayerNumberField(value),
+              }}
               children={(field) => (
-                <input
-                  className='number-field'
-                  inputMode='numeric'
-                  placeholder='N°'
-                  aria-label='Numero'
-                  name={field.name}
-                  value={field.state.value === 0 ? '' : field.state.value}
-                  onChange={(event) => {
-                    const digits = event.target.value.replace(/\D/g, '')
-                    field.handleChange(digits === '' ? 0 : Number.parseInt(digits, 10))
-                  }}
-                  required
-                />
+                <div className='min-w-0 flex-1'>
+                  <input
+                    className='number-field'
+                    inputMode='numeric'
+                    placeholder='N°'
+                    aria-label='Numero di maglia'
+                    aria-invalid={field.state.meta.errors.length > 0}
+                    name={field.name}
+                    value={field.state.value === '' ? '' : field.state.value}
+                    onChange={(event) => {
+                      const digits = event.target.value.replace(/\D/g, '')
+                      field.handleChange(digits === '' ? '' : Number.parseInt(digits, 10))
+                    }}
+                    onBlur={field.handleBlur}
+                  />
+                  <FieldError message={field.state.meta.errors[0]} />
+                </div>
               )}
             />
             <playerCreactionForm.Field
               name='lastName'
+              validators={{
+                onChange: ({ value }) => {
+                  const parsed = PlayerBaseInfoSchema.shape.lastName.safeParse(value)
+                  return parsed.success ? undefined : parsed.error.issues[0]?.message
+                },
+                onSubmit: ({ value }) => {
+                  const parsed = PlayerBaseInfoSchema.shape.lastName.safeParse(value)
+                  return parsed.success ? undefined : parsed.error.issues[0]?.message
+                },
+              }}
               children={(field) => (
-                <input
-                  type='text'
-                  placeholder='Cognome'
-                  aria-label='Cognome'
-                  name={field.name}
-                  value={field.state.value}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                  required
-                />
+                <div className='min-w-0 flex-1'>
+                  <input
+                    type='text'
+                    placeholder='Cognome'
+                    aria-label='Cognome'
+                    aria-invalid={field.state.meta.errors.length > 0}
+                    name={field.name}
+                    value={field.state.value}
+                    onChange={(event) => field.handleChange(event.target.value)}
+                    onBlur={field.handleBlur}
+                  />
+                  <FieldError message={field.state.meta.errors[0]} />
+                </div>
               )}
             />
           </div>
           <playerCreactionForm.Field
             name='firstName'
+            validators={{
+              onChange: ({ value }) => {
+                const parsed = PlayerBaseInfoSchema.shape.firstName.safeParse(value)
+                return parsed.success ? undefined : parsed.error.issues[0]?.message
+              },
+              onSubmit: ({ value }) => {
+                const parsed = PlayerBaseInfoSchema.shape.firstName.safeParse(value)
+                return parsed.success ? undefined : parsed.error.issues[0]?.message
+              },
+            }}
             children={(field) => (
-              <input
-                type='text'
-                placeholder='Nome'
-                aria-label='Nome'
-                name={field.name}
-                value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
-                required
-              />
+              <div>
+                <input
+                  type='text'
+                  placeholder='Nome'
+                  aria-label='Nome'
+                  aria-invalid={field.state.meta.errors.length > 0}
+                  name={field.name}
+                  value={field.state.value}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  onBlur={field.handleBlur}
+                />
+                <FieldError message={field.state.meta.errors[0]} />
+              </div>
             )}
           />
           <playerCreactionForm.Subscribe

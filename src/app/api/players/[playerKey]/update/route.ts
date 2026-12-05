@@ -8,22 +8,20 @@ export async function POST(
   const { playerKey } = await params
   const parsed = PlayerBaseInfoSchema.safeParse(await request.json())
 
-  if (!playerKey || !parsed.success) {
+  if (!playerKey) {
     return Response.json({ message: 'Dati giocatore non validi' }, { status: 400 })
   }
 
-  const player = {
-    firstName: parsed.data.firstName.trim(),
-    lastName: parsed.data.lastName.trim(),
-    number: parsed.data.number,
-  }
-
-  if (!player.firstName || !player.lastName) {
+  if (!parsed.success) {
     return Response.json({ message: 'Dati giocatore non validi' }, { status: 400 })
   }
 
   const playersC = new PlayerC()
-  await playersC.updatePlayer(playerKey, player)
+  const updated = await playersC.updatePlayer(playerKey, parsed.data)
+
+  if (!updated) {
+    return Response.json({ message: 'Giocatore non trovato' }, { status: 404 })
+  }
 
   return Response.json({ data: 'Giocatore aggiornato' })
 }

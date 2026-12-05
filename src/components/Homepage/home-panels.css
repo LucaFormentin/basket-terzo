@@ -4,14 +4,18 @@
   @apply bg-blue-950 rounded-3xl p-4 flex flex-col items-center justify-center gap-4;
 }
 
-form {
-  @apply flex flex-col items-center gap-4;
+.panel-container form {
+  @apply flex w-full flex-col items-center gap-4;
 }
 
-input {
-  @apply rounded-3xl border-2 border-blue-800 bg-blue-800/30 p-4;
+.panel-container input {
+  @apply w-full rounded-3xl border-2 border-blue-800 bg-blue-800/30 p-4 outline-none focus-visible:border-blue-400 focus-visible:ring-2 focus-visible:ring-blue-400/60;
 }
 
-#login-btn {
-  @apply bg-blue-800 text-white p-4 rounded-3xl w-full;
+.panel-container #login-btn {
+  @apply bg-blue-800 text-white p-4 rounded-3xl w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300;
+}
+
+.panel-container .home-panel-text-btn {
+  @apply text-sm underline focus-visible:rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300;
 }

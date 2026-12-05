@@ -2,7 +2,7 @@ import { FineC } from '@/lib/classes/Fine'
 import { PlayerFinesC } from '@/lib/classes/Player'
 import { generateRandomStr } from '@/lib/utils/helpers'
 import type { PlayerFine } from '@/types/fine'
-import moment from 'moment'
+import { formatCalendarDateInRome } from '@/lib/fines/rome-calendar-date'
 
 const createNewFine = async (fineId: string): Promise<PlayerFine> => {
   const finesC = new FineC()
@@ -13,7 +13,7 @@ const createNewFine = async (fineId: string): Promise<PlayerFine> => {
   if (!fine) throw new Error('Multa non trovata')
 
   const { key, ...fineData } = fine
-  let date = moment(new Date().toISOString()).format('YYYY-MM-DD')
+  const date = formatCalendarDateInRome(new Date())
 
   let newFine: PlayerFine = {
     ...fineData,

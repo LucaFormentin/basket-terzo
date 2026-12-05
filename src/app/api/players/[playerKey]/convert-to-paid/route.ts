@@ -10,7 +10,11 @@ export async function GET(
 
   // update player's fines list
   const playersC = new PlayerFinesC(playerFirebaseKey)
-  await playersC.convertToPaid(fineObjId)
+  const paidFine = await playersC.convertToPaid(fineObjId)
+
+  if (!paidFine) {
+    return Response.json({ message: 'Multa non trovata' }, { status: 404 })
+  }
 
   return Response.json({ data: 'Multa pagata' })
 }

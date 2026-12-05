@@ -1,11 +1,18 @@
 import { z } from "zod"
 
+const fineAmountSchema = z.number().int().min(0)
+
 export const FineBaseSchema = z.object({
   name: z.string(),
-  penitence: z.string(),
+  amount: fineAmountSchema,
 })
 
-const FirebaseFineSchema = FineBaseSchema.extend({
+const optionalFineAmountSchema = fineAmountSchema.optional()
+
+const FirebaseFineSchema = z.object({
+  name: z.string(),
+  penitence: z.string(),
+  amount: optionalFineAmountSchema,
   key: z.string().optional(),
   fineId: z.string(),
 })
@@ -27,6 +34,7 @@ const FineDbSchema = z.object({
   fineId: z.string(),
   name: z.string(),
   penitence: z.string(),
+  amount: optionalFineAmountSchema,
   date: z.string(),
   paid: z.boolean(),
 })
