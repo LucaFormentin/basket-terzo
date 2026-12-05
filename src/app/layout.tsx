@@ -7,7 +7,6 @@ import { Metadata } from 'next'
 import { AppProvider } from './provider'
 import './globals.css'
 import { UserContextProvider } from './context/UserContext'
-import { PlayerContextProvider } from './context/PlayerContext'
 import { Toaster } from 'react-hot-toast'
 
 export const metadata: Metadata = {
@@ -18,15 +17,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    <html lang='en'>
+    <html lang='it'>
       <body>
         <AppProvider>
           <AppRouterCacheProvider options={{ enableCssLayer: true }}>
             <ThemeProvider theme={theme}>
               <CssBaseline />
-              <PlayerContextProvider>
-                <UserContextProvider>{props.children}</UserContextProvider>
-              </PlayerContextProvider>
+              <UserContextProvider>{props.children}</UserContextProvider>
               <Toaster />
             </ThemeProvider>
           </AppRouterCacheProvider>

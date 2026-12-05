@@ -11,7 +11,11 @@ export async function GET(
   // update player's fines list
   const playerFinesC = new PlayerFinesC(playerFirebaseKey)
 
-  await playerFinesC.deleteFine(fineObjId)
-  
+  const deleted = await playerFinesC.deleteFine(fineObjId)
+
+  if (!deleted) {
+    return Response.json({ message: 'Multa non trovata' }, { status: 404 })
+  }
+
   return Response.json({ data: 'Multa eliminata' })
 }

@@ -1,7 +1,11 @@
 @reference 'tailwindcss';
 
+.add-fine-dialog-paper {
+  @apply m-2 w-[calc(100%-1rem)] max-w-md bg-transparent shadow-none;
+}
+
 .container {
-  @apply bg-zinc-950 border-2 rounded-md border-blue-800;
+  @apply bg-zinc-950 border-2 rounded-2xl border-blue-800;
 }
 
 .container > div {

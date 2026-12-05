@@ -1,3 +1,4 @@
+import { resolveFineAmount } from '@/lib/fines/amount'
 import { type CashFlowT, type FirebasePlayer } from '@/types/player'
 import { PlayerC } from './Player'
 
@@ -12,9 +13,7 @@ export const calculateCashFlow = (
 
   players.forEach((player) => {
     player.finesList.forEach((fine) => {
-      const fineAmount = parseInt(fine.penitence.split('€')[0])
-
-      if (isNaN(fineAmount)) return
+      const fineAmount = resolveFineAmount(fine)
 
       if (fine.paid) {
         cashFlow.collected += fineAmount

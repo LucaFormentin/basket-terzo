@@ -1,4 +1,5 @@
 import { api } from '@/lib/api-client'
+import { resolveFineAmount } from '@/lib/fines/amount'
 import { FineBaseSchema, type FirebaseFine } from '@/types/fine'
 import { DeleteRounded, EditRounded, GavelRounded } from '@mui/icons-material'
 import { Collapse, IconButton } from '@mui/material'
@@ -11,6 +12,8 @@ type Props = {
   onChanged: () => void
 }
 
+const initialAmount = (fine: FirebaseFine) => String(resolveFineAmount(fine))
+
 const FineListItem = ({ fine, onChanged }: Props) => {
   const [isEditing, setIsEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -18,16 +21,17 @@ const FineListItem = ({ fine, onChanged }: Props) => {
   const form = useForm({
     defaultValues: {
       name: fine.name,
-      penitence: fine.penitence,
+      amount: initialAmount(fine),
     },
     onSubmit: async (formData) => {
       try {
+        const amount = Number.parseInt(formData.value.amount, 10)
         const parsedData = FineBaseSchema.safeParse({
           name: formData.value.name.trim(),
-          penitence: formData.value.penitence.trim(),
+          amount,
         })
 
-        if (!parsedData.success || !parsedData.data.name || !parsedData.data.penitence) {
+        if (!parsedData.success || !parsedData.data.name) {
           throw new Error('Invalid form data')
         }
 
@@ -53,7 +57,10 @@ const FineListItem = ({ fine, onChanged }: Props) => {
 
   const toggleEditing = () => {
     setConfirmDelete(false)
-    if (!isEditing) form.reset()
+    if (!isEditing) {
+      form.setFieldValue('name', fine.name)
+      form.setFieldValue('amount', initialAmount(fine))
+    }
     setIsEditing((open) => !open)
   }
 
@@ -116,12 +123,15 @@ const FineListItem = ({ fine, onChanged }: Props) => {
             )}
           />
           <form.Field
-            name='penitence'
+            name='amount'
             children={(field) => (
               <input
-                type='text'
-                placeholder='Penitenza'
-                aria-label='Penitenza'
+                type='number'
+                min={0}
+                step={1}
+                inputMode='numeric'
+                placeholder='Importo (€)'
+                aria-label='Importo in euro'
                 name={field.name}
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}
@@ -146,7 +156,9 @@ const FineListItem = ({ fine, onChanged }: Props) => {
       </Collapse>
       <Collapse in={confirmDelete} timeout='auto' unmountOnExit>
         <div className='player-editor mt-1'>
-          <p className='text-sm'>{`Eliminare ${fine.name}?`}</p>
+          <p className='text-sm'>
+            {`Eliminare ${fine.name}? Le multe non pagate già assegnate ai giocatori verranno rimosse; quelle già pagate restano nello storico.`}
+          </p>
           <div className='editor-actions'>
             <button type='button' className='editor-btn' onClick={() => setConfirmDelete(false)}>
               Annulla

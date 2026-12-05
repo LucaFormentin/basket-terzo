@@ -1,10 +1,12 @@
-import { usePlayerCtx } from "@/app/context/PlayerContext"
-import { api } from "@/lib/api-client"
-import { type PlayerFine } from "@/types/fine"
-import { Collapse } from "@mui/material"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { api } from '@/lib/api-client'
+import { isPlayerHistoryQueryEnabled } from '@/lib/react-query/query-ui'
+import { useQueryRefetchErrorToast } from '@/lib/react-query/useQueryRefetchErrorToast'
+import { type PlayerFine } from '@/types/fine'
+import { Collapse } from '@mui/material'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import PlayerHistoryTable from "./PlayerHistoryTable"
+import PlayerHistoryTable from './PlayerHistoryTable'
 
 type Props = {
   openHistory: boolean
@@ -13,27 +15,40 @@ type Props = {
 
 const PlayerHistoryRow = (props: Props) => {
   const queryClient = useQueryClient()
-  const { updatePlayerStatus } = usePlayerCtx()
+  const [pendingFineId, setPendingFineId] = useState<string | null>(null)
+  const inFlightFineIdRef = useRef<string | null>(null)
 
-  const { status, data, error } = useQuery<{ data: PlayerFine[] }>({
+  const { status, data, error, isError } = useQuery<{ data: PlayerFine[] }>({
     queryKey: ['finesList', props.playerFirebaseKey],
     queryFn: () => api.get(`/players/${props.playerFirebaseKey}/get-history`),
-    enabled: !!props.playerFirebaseKey && props.openHistory,
+    enabled: isPlayerHistoryQueryEnabled(
+      props.playerFirebaseKey,
+      props.openHistory
+    ),
+    placeholderData: keepPreviousData,
   })
 
-  const refreshPlayerData = async () => {
-    updatePlayerStatus(props.playerFirebaseKey, false)
+  useQueryRefetchErrorToast(isError, error, data != null)
 
+  const refreshPlayerData = async () => {
     try {
-      await queryClient.invalidateQueries({
-        queryKey: ['finesList', props.playerFirebaseKey],
-      })
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['finesList', props.playerFirebaseKey],
+        }),
+        queryClient.invalidateQueries({ queryKey: ['playersInfo'] }),
+      ])
     } catch {
       toast.error('Operazione completata, ma i dati non sono stati aggiornati')
     }
   }
 
   const convertToPaidFine = async (fineObjId: string) => {
+    if (inFlightFineIdRef.current) return
+
+    inFlightFineIdRef.current = fineObjId
+    setPendingFineId(fineObjId)
+
     try {
       await api.get(`/players/${props.playerFirebaseKey}/convert-to-paid`, {
         params: { fineObjId },
@@ -41,6 +56,9 @@ const PlayerHistoryRow = (props: Props) => {
     } catch {
       toast.error('Errore durante il pagamento della multa')
       return
+    } finally {
+      inFlightFineIdRef.current = null
+      setPendingFineId(null)
     }
 
     toast.success('Multa segnata come pagata!')
@@ -48,6 +66,11 @@ const PlayerHistoryRow = (props: Props) => {
   }
 
   const deleteFine = async (fineObjId: string) => {
+    if (inFlightFineIdRef.current) return
+
+    inFlightFineIdRef.current = fineObjId
+    setPendingFineId(fineObjId)
+
     try {
       await api.get(`/players/${props.playerFirebaseKey}/delete-fine`, {
         params: { fineObjId },
@@ -55,30 +78,36 @@ const PlayerHistoryRow = (props: Props) => {
     } catch {
       toast.error('Errore durante l’eliminazione della multa')
       return
+    } finally {
+      inFlightFineIdRef.current = null
+      setPendingFineId(null)
     }
 
     toast.success('Multa eliminata!')
     await refreshPlayerData()
   }
 
+  const finesList = data?.data ?? []
+
   const renderFeedback = () => {
-    switch (status) {
-      case 'pending':
-        return <span>Caricamento...</span>
-      case 'error':
-        return <span>Errore: {error.message}</span>
-      case 'success':
-        return data.data.length === 0 && <span>Nessuna multa trovata!</span>
+    if (status === 'pending' && finesList.length === 0) {
+      return <span>Caricamento...</span>
+    }
+    if (isError && finesList.length === 0) {
+      return <span>Errore: {error?.message}</span>
+    }
+    if (status === 'success' && finesList.length === 0) {
+      return <span>Nessuna multa trovata!</span>
     }
   }
 
-  const renderTable = (finesList: PlayerFine[] | [] = []) => {
-    // render table only when data is fetched successfully or list is not empty
-    if (status !== 'success' || finesList.length === 0) return
+  const renderTable = () => {
+    if (finesList.length === 0) return
 
     return (
       <PlayerHistoryTable
         finesList={finesList}
+        pendingFineId={pendingFineId}
         onConvertToPaidFine={convertToPaidFine}
         onDeleteFine={deleteFine}
       />
@@ -88,9 +117,9 @@ const PlayerHistoryRow = (props: Props) => {
   return (
     <Collapse in={props.openHistory} timeout='auto' unmountOnExit>
       <div className='player-history'>
-        <h6 className="text-sm font-bold">Cronologia</h6>
+        <h6 className='text-sm font-bold'>Cronologia</h6>
         {renderFeedback()}
-        {renderTable(data?.data)}
+        {renderTable()}
       </div>
     </Collapse>
   )

@@ -12,17 +12,15 @@ export async function POST(
     return Response.json({ message: 'Dati multa non validi' }, { status: 400 })
   }
 
-  const fine = {
-    name: parsed.data.name.trim(),
-    penitence: parsed.data.penitence.trim(),
-  }
+  const name = parsed.data.name.trim()
+  const amount = parsed.data.amount
 
-  if (!fine.name || !fine.penitence) {
+  if (!name) {
     return Response.json({ message: 'Dati multa non validi' }, { status: 400 })
   }
 
   const finesC = new FineC()
-  await finesC.updateFine(fineId, fine)
+  await finesC.updateFine(fineId, { name, amount })
 
   return Response.json({ data: 'Multa aggiornata' })
 }

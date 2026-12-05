@@ -16,16 +16,17 @@ const AddNewFine = (props: Props) => {
   const form = useForm({
     defaultValues: {
       name: '',
-      penitence: '',
+      amount: '',
     },
     onSubmit: async (formData) => {
       try {
+        const amount = Number.parseInt(formData.value.amount, 10)
         const parsedData = FineBaseSchema.safeParse({
           name: formData.value.name.trim(),
-          penitence: formData.value.penitence.trim(),
+          amount,
         })
 
-        if (!parsedData.success || !parsedData.data.name || !parsedData.data.penitence) {
+        if (!parsedData.success || !parsedData.data.name) {
           throw new Error('Invalid form data')
         }
 
@@ -54,7 +55,7 @@ const AddNewFine = (props: Props) => {
         </span>
         <span className='player-name'>
           <span>Nuova multa</span>
-          <span>Nome e penitenza</span>
+          <span>Nome e importo in euro</span>
         </span>
       </button>
       <Collapse in={isFormOpen} timeout='auto' unmountOnExit>
@@ -81,12 +82,15 @@ const AddNewFine = (props: Props) => {
             )}
           />
           <form.Field
-            name='penitence'
+            name='amount'
             children={(field) => (
               <input
-                type='text'
-                placeholder='Penitenza'
-                aria-label='Penitenza'
+                type='number'
+                min={0}
+                step={1}
+                inputMode='numeric'
+                placeholder='Importo (€)'
+                aria-label='Importo in euro'
                 name={field.name}
                 value={field.state.value}
                 onChange={(event) => field.handleChange(event.target.value)}

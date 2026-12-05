@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { PlayerFinesListSchema } from './player'
+import {
+  FirebasePlayerSchema,
+  PlayerBaseInfoSchema,
+  PlayerFinesListSchema,
+} from './player'
 
 const fine = {
   _id: 'fine-1',
@@ -9,6 +13,44 @@ const fine = {
   date: '2026-09-09',
   paid: false,
 }
+
+describe('PlayerBaseInfoSchema', () => {
+  it('trims names and requires jersey number >= 1', () => {
+    expect(
+      PlayerBaseInfoSchema.parse({
+        firstName: '  Anna ',
+        lastName: 'Bianchi',
+        number: 12,
+      })
+    ).toEqual({
+      firstName: 'Anna',
+      lastName: 'Bianchi',
+      number: 12,
+    })
+
+    expect(
+      PlayerBaseInfoSchema.safeParse({ firstName: ' ', lastName: 'Bianchi', number: 5 }).success
+    ).toBe(false)
+    expect(
+      PlayerBaseInfoSchema.safeParse({ firstName: 'Anna', lastName: 'Bianchi', number: 0 }).success
+    ).toBe(false)
+  })
+})
+
+describe('FirebasePlayerSchema', () => {
+  it('keeps a legacy player with jersey 0 readable', () => {
+    const parsed = FirebasePlayerSchema.parse({
+      _id: 'player-id',
+      key: 'player-1',
+      firstName: 'Marco',
+      lastName: 'Rossi',
+      number: 0,
+      finesList: [],
+    })
+
+    expect(parsed.number).toBe(0)
+  })
+})
 
 describe('PlayerFinesListSchema', () => {
   it('normalizes legacy arrays', () => {

@@ -1,6 +1,19 @@
 import { DatabaseReference, ref, remove, update } from 'firebase/database'
+import { formatPenitenceDisplay } from '@/lib/fines/amount'
 import { type FirebaseFine, FirebaseFineListSchema } from '@/types/fine'
 import { FirebaseUtils } from '../firebase/FirebaseUtils'
+import { PlayerC } from './Player'
+
+export type CatalogFineUpdate = {
+  name: string
+  amount: number
+}
+
+const catalogFinePayload = (data: CatalogFineUpdate) => ({
+  name: data.name,
+  amount: data.amount,
+  penitence: formatPenitenceDisplay(data.amount),
+})
 
 export class FineC extends FirebaseUtils {
   private coll: string
@@ -24,20 +37,24 @@ export class FineC extends FirebaseUtils {
     return validatedEntries.data
   }
 
-  addFine = async (data: any) => {
-    await this.pushData(this.dbRef, data)
+  addFine = async (data: CatalogFineUpdate & { fineId: string }) => {
+    await this.pushData(this.dbRef, {
+      fineId: data.fineId,
+      ...catalogFinePayload(data),
+    })
   }
 
-  updateFine = async (fineId: string, data: { name: string; penitence: string }) => {
+  updateFine = async (fineId: string, data: CatalogFineUpdate) => {
     const fineKey = await this.findFineKey(fineId)
 
     if (!fineKey) throw new Error('Multa non trovata!')
 
+    const payload = catalogFinePayload(data)
     const fineRef = ref(this.db, `${this.coll}/${fineKey}`)
-    await update(fineRef, {
-      name: data.name,
-      penitence: data.penitence,
-    })
+    await update(fineRef, payload)
+
+    const players = new PlayerC()
+    await players.syncUnpaidPlayerFinesForCatalog(fineId, payload)
   }
 
   private findFineKey = async (fineId: string) => {
@@ -55,6 +72,9 @@ export class FineC extends FirebaseUtils {
     const fineKey = await this.findFineKey(fineId)
 
     if (!fineKey) throw new Error('Multa non trovata!')
+
+    const players = new PlayerC()
+    await players.removeUnpaidPlayerFinesForCatalog(fineId)
 
     const fineRef = ref(this.db, `${this.coll}/${fineKey}`)
     await remove(fineRef)

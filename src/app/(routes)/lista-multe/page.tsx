@@ -11,7 +11,10 @@ export default async function ListMultePage() {
   
   return (
     <Container maxWidth='xl' sx={{ my: 1 }}>
-      <PlayersList initialPlayers={playersData ?? []} />
+      <div className='mx-auto w-full max-w-md'>
+        <h1 className='mb-4 text-3xl font-semibold'>Multe</h1>
+        <PlayersList initialPlayers={playersData ?? []} />
+      </div>
     </Container>
   )
 }

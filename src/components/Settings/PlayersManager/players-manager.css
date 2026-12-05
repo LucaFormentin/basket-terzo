@@ -9,7 +9,7 @@
 }
 
 .players-manager input {
-  @apply w-full rounded-md border border-blue-800 bg-zinc-950 px-3 py-2 text-base text-white outline-none placeholder:text-white/40;
+  @apply w-full rounded-2xl border border-blue-800 bg-zinc-950 px-3 py-2 text-base text-white outline-none placeholder:text-white/40;
 }
 
 .players-manager input:focus {
@@ -21,7 +21,7 @@
 }
 
 .player-editor {
-  @apply flex flex-col gap-2 rounded-md border border-blue-950 bg-gray-900 p-3;
+  @apply flex flex-col gap-2 rounded-2xl border border-blue-950 bg-gray-900 p-3;
 }
 
 .editor-actions {

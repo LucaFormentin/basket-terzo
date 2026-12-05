@@ -6,8 +6,7 @@ import {
   KeyboardArrowRightRounded,
   PaidRounded,
 } from '@mui/icons-material'
-import React, { useEffect } from 'react'
-import * as motion from 'framer-motion/client'
+import React from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils/helpers'
 import { useUserCtx } from '@/app/context/UserContext'
@@ -21,38 +20,21 @@ type MenuItemProps = {
 }
 
 const MenuItem = (props: MenuItemProps) => {
-  const [isAnimationStarted, setIsAnimationStarted] = React.useState(false)
-
-  useEffect(() => {
-    setIsAnimationStarted(false)
-  }, [])
-
   return (
-    <motion.div
-      key={props.href}
-      {...(isAnimationStarted && {
-        initial: { x: 0 },
-        animate: { x: 1000 },
-        exit: { x: 1000 },
-        transition: { duration: 0.5 },
-        onAnimationComplete: () => setIsAnimationStarted(false),
-      })}
-      className={cn(props.disabled && 'pointer-events-none opacity-50')}
-    >
+    <div className={cn(props.disabled && 'pointer-events-none opacity-50')}>
       <Link
-        className='border-2 border-blue-800 rounded-lg p-4 flex items-center'
+        className='border-2 border-blue-800 rounded-2xl p-4 flex items-center'
         href={props.href}
-        onClick={() => setIsAnimationStarted(true)}
       >
-        <div className={cn('rounded-lg p-4', props.color ?? 'bg-blue-800')}>
+        <div className={cn('rounded-2xl p-4', props.color ?? 'bg-blue-800')}>
           <props.icon />
         </div>
         <span className='ml-4 font-semibold text-lg'>{props.label}</span>
-        <div className='ml-auto rounded-lg bg-blue-500 p-4'>
+        <div className='ml-auto rounded-2xl bg-blue-500 p-4'>
           <KeyboardArrowRightRounded />
         </div>
       </Link>
-    </motion.div>
+    </div>
   )
 }
 

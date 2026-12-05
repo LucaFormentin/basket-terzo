@@ -1,6 +1,11 @@
 'use client'
 
 import { api } from '@/lib/api-client'
+import {
+  hasCachedQueryData,
+  shouldShowFullQueryError,
+} from '@/lib/react-query/query-ui'
+import { useQueryRefetchErrorToast } from '@/lib/react-query/useQueryRefetchErrorToast'
 import { toPlayerInfoList } from '@/lib/players/to-player-info'
 import { type FirebasePlayer, type PlayerInfo } from '@/types/player'
 import { useQuery } from '@tanstack/react-query'
@@ -16,14 +21,18 @@ const fetchPlayersInfo = async () => {
 }
 
 const PlayersList = ({ initialPlayers }: Props) => {
-  const { data, status, error } = useQuery({
+  const { data, isError, error, isPending } = useQuery({
     queryKey: ['playersInfo'],
     queryFn: fetchPlayersInfo,
     initialData: initialPlayers,
   })
 
-  if (status === 'error') return <p>Errore: {error.message}</p>
-  if (!data || data.length === 0) return <p>Nessun giocatore trovato!</p>
+  useQueryRefetchErrorToast(isError, error, hasCachedQueryData(data))
+
+  if (shouldShowFullQueryError(isError, data))
+    return <p>Errore: {error?.message}</p>
+  if (isPending && !hasCachedQueryData(data)) return null
+  if (data.length === 0) return <p>Nessun giocatore trovato!</p>
 
   return <PlayersMobileTable playersData={data} />
 }
